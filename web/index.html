@@ -31,8 +31,29 @@
 
     </header>
 
+    <section class="panel learning-guide" aria-labelledby="guideTitle">
+        <div>
+            <h2 id="guideTitle">Start here</h2>
+            <p>CoreTrace shows how two CPU cores follow instructions. Each core has its own program and registers, and both can read and write the same memory.</p>
+        </div>
+        <div class="guide-actions">
+            <button id="quickInstruction" class="primary" disabled>Watch an ADD</button>
+            <button id="quickDemo" disabled>Watch two cores share memory</button>
+            <a href="#benchmarkLab">Compare performance</a>
+        </div>
+        <details>
+            <summary>What am I looking at?</summary>
+            <dl class="guide-glossary">
+                <div><dt>Fetch</dt><dd>The program counter (PC) tells the core which instruction to read next.</dd></div>
+                <div><dt>Decode</dt><dd>The core reads the instruction bits to identify the operation, operands, and control signals.</dd></div>
+                <div><dt>Execute</dt><dd>The arithmetic logic unit (ALU) computes a result, or the core reads memory or queues a write.</dd></div>
+                <div><dt>Commit</dt><dd>The core saves the result, applies queued memory writes, and advances its PC unless it halts.</dd></div>
+            </dl>
+        </details>
+    </section>
+
     <!-- SIMULATOR WORKSPACE -->
-    <div class="workspace">
+    <div class="workspace" id="simulator">
 
         <!-- SIMULATION CONTROLS -->
         <aside class="panel controls">
@@ -51,6 +72,7 @@
             <section id="instructionPanel">
 
                 <h2>Trace an instruction</h2>
+                <p class="field-help">Pick a command, choose a core, then start playback to follow its path.</p>
 
                 <label for="opcode">Instruction</label>
                 <select id="opcode"></select>
@@ -112,6 +134,7 @@
             <section id="programPanel" hidden>
 
                 <h2>Assembly programs</h2>
+                <p class="field-help">Enter one instruction per line in each core’s program. Assemble turns the text into instruction words. Run plays them in order.</p>
 
                 <label for="source0">Core 0</label>
 
@@ -226,6 +249,7 @@
 
     <section class="panel decoder-panel">
         <h2>Instruction decoder &amp; control</h2>
+        <p class="field-help">The operation code (op) tells the core what to do. rs and rt are source registers, rd is the destination, and ALUOp selects the ALU operation. A control signal of 1 is enabled. R-type uses register operands, I-type encodes an address, and this CPU has no J-type jumps.</p>
         <div id="decoderDetails"></div>
     </section>
 
@@ -293,7 +317,7 @@
 
             <div>
                 <h2>CPU Performance Monitor</h2>
-                <p>Live processor execution statistics</p>
+                <p id="perfHelp">Counters update at Commit, once per simulated clock.</p>
             </div>
 
             <span id="perfStatus" class="perf-status">

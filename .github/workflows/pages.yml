@@ -1,0 +1,28 @@
+name: Deploy CoreTrace to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - run: python -m unittest
+      - run: python scripts/build_pages.py pages-output
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages-output
+      - uses: actions/deploy-pages@v4
+        id: deployment

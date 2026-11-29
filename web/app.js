@@ -697,6 +697,7 @@ function renderDecoder(events) {
       ?? event.source.split(/[\s,]+/)[0].toUpperCase();
     const reg = (label, high, low, meaning) =>
       [label, high, low, "R" + ((event.word >>> low) & 7) + " · " + meaning];
+    const format = event.alu ? "R-type" : event.read || event.store ? "I-type" : "System";
     const fields = [["op", 15, 12, name]];
     if (event.alu) {
       fields.push(reg("rd", 11, 9, "destination"), reg("rs", 8, 6, "first source"),
@@ -710,7 +711,7 @@ function renderDecoder(events) {
 
     const card = element("article", "", "decoder-card");
     card.append(element("h3", "Core " + event.core + " · " + event.source),
-      element("p", "Instruction word 0x" + hex(event.word, 4), "field-help"));
+      element("p", format + " · Instruction word 0x" + hex(event.word, 4), "field-help"));
     const layout = element("div", "", "instruction-fields");
     for (const [label, high, low, meaning] of fields) {
       const width = high - low + 1;
@@ -969,7 +970,7 @@ async function load(autoPlay = false) {
   }
   status("Assembling\u2026");
   try {
-    const response = await fetch("/api/simulate", {
+    const response = await (window.simulatorFetch ?? fetch)("/api/simulate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -980,7 +981,7 @@ async function load(autoPlay = false) {
     frames = data.frames;
     status(
       autoPlay
-        ? "Playing instruction."
+        ? mode === "program" ? "Playing both programs." : "Playing instruction."
         : lastCursor()
           ? "Assembled. Press Run to play."
           : "No instructions to run.",
@@ -1014,9 +1015,26 @@ $("programMode").onclick = () => selectMode("program");
 $("opcode").onchange = fillCommand;
 $("execute").onclick = () => load(true);
 $("assemble").onclick = () => load();
-$("demo").onclick = () => {
+function loadDemo(autoPlay = false) {
+  if (!config) return;
   [$("source0").value, $("source1").value] = config.demo;
-  load();
+  return load(autoPlay);
+}
+
+$("demo").onclick = () => loadDemo();
+$("quickInstruction").onclick = () => {
+  selectMode("instruction");
+  $("opcode").value = "ADD";
+  $("target").value = "0";
+  [$("r1").value, $("r2").value, $("sample").value] = ["12", "3", "42"];
+  fillCommand();
+  $("simulator").scrollIntoView({block: "start"});
+  return load(true);
+};
+$("quickDemo").onclick = () => {
+  selectMode("program");
+  $("simulator").scrollIntoView({block: "start"});
+  return loadDemo(true);
 };
 $("reset").onclick = () => {
   pause();
@@ -1050,7 +1068,7 @@ new ResizeObserver(drawCircuit).observe(canvas);
 
 async function start() {
   try {
-    const response = await fetch("/api/config");
+    const response = await (window.simulatorFetch ?? fetch)("/api/config");
     if (!response.ok) throw new Error("Could not load the CPU configuration.");
     config = await response.json();
     $("opcode").replaceChildren(
@@ -1059,6 +1077,7 @@ async function start() {
     [$("source0").value, $("source1").value] = config.demo;
     fillCommand();
     await load();
+    $("quickInstruction").disabled = $("quickDemo").disabled = false;
   } catch (error) {
     status(error.message, true);
   }
@@ -1069,9 +1088,13 @@ async function start() {
 
 function updatePerformanceDashboard(frame, position) {
   const metrics = frame?.performance;
+  const missing = frame && !metrics;
+  $("perfHelp").textContent = missing
+    ? "This server did not return performance data. Restart the server from the latest website.py."
+    : "Counters update at Commit, once per simulated clock.";
   const setValue = (id, value) => {
     const target = $(id);
-    if (target) target.textContent = value;
+    if (target) target.textContent = missing && !id.endsWith("Status") ? "\u2014" : value;
   };
 
   setValue("perfCycles", metrics?.cycles ?? 0);
@@ -1345,7 +1368,7 @@ function setupMemoryAnalyzer() {
       <p id="memHeatLegend"></p><div id="memSelected" class="ma-selected" aria-live="polite"></div></div>
     <div class="perf-core-grid"><div class="perf-card"><h3>Per-core memory activity</h3><div id="memCoreStats"></div></div><div class="perf-card"><h3>Most accessed addresses</h3><div id="memTop"></div></div></div>
     <div class="perf-card"><h3>Memory access timeline</h3><p>Most recent 30 clocks containing memory operations. Values are hexadecimal.</p><div id="memTimeline" class="ma-scroll"></div></div>
-    <div class="perf-card"><h3>Memory interaction history</h3><p>Same-address operations in the same clock. Shared reads are not conflicts.</p><div id="memConflicts" class="ma-scroll"></div></div>
+    <div class="perf-card"><h3>Memory interaction history</h3><p>See when both cores touch the same address on the same clock. Two reads can share the byte. A read and write on the same clock still gives the reader the old value.</p><div id="memConflicts" class="ma-scroll"></div></div>
     <p class="perf-note">Reads use the start-of-clock snapshot. Stores commit in Core 0 then Core 1 order. These interactions do not introduce stalls in this architecture.</p>`;
   document.querySelector("main").append(panel);
   const style = element(
@@ -1592,7 +1615,7 @@ function setupBenchmarkLab() {
     invalidateBenchmark();
   };
   async function execute(sources) {
-    const response = await fetch("/api/simulate", {
+    const response = await (window.simulatorFetch ?? fetch)("/api/simulate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sources }),
@@ -1809,7 +1832,7 @@ function setupExperiments() {
   controls();
   $("expCancel").onclick = () => cancel("Cancelled");
   async function execute(sources, signal, capacity) {
-    const response = await fetch("/api/simulate", {
+    const response = await (window.simulatorFetch ?? fetch)("/api/simulate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sources }),
