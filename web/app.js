@@ -683,6 +683,56 @@ function stageCards(frame, eventFrame, phase) {
   }
 }
 
+function renderDecoder(events) {
+  const panel = $("decoderDetails");
+  panel.replaceChildren();
+  if (!events.length) {
+    panel.append(element("p", "Instruction bits and control signals appear at Decode.", "field-help"));
+    return;
+  }
+
+  for (const event of events) {
+    const opcode = event.word >>> 12;
+    const name = {8: "LOAD", 9: "STORE", 15: "HALT"}[opcode]
+      ?? event.source.split(/[\s,]+/)[0].toUpperCase();
+    const reg = (label, high, low, meaning) =>
+      [label, high, low, "R" + ((event.word >>> low) & 7) + " · " + meaning];
+    const fields = [["op", 15, 12, name]];
+    if (event.alu) {
+      fields.push(reg("rd", 11, 9, "destination"), reg("rs", 8, 6, "first source"),
+        reg("rt", 5, 3, "second source"), ["reserved", 2, 0, "Unused"]);
+    } else if (event.read || event.store) {
+      fields.push(event.read ? reg("rd", 11, 9, "destination") : reg("rs", 11, 9, "store source"),
+        ["reserved", 8, 8, "Unused"], ["address", 7, 0, "0x" + hex(event.word & 255)]);
+    } else {
+      fields.push(["reserved", 11, 0, "Unused"]);
+    }
+
+    const card = element("article", "", "decoder-card");
+    card.append(element("h3", "Core " + event.core + " · " + event.source),
+      element("p", "Instruction word 0x" + hex(event.word, 4), "field-help"));
+    const layout = element("div", "", "instruction-fields");
+    for (const [label, high, low, meaning] of fields) {
+      const width = high - low + 1;
+      const bits = ((event.word >>> low) & ((1 << width) - 1)).toString(2).padStart(width, "0");
+      const field = element("div", "", "instruction-field");
+      field.append(element("span", label + " [" + high + (high === low ? "" : ":" + low) + "]"),
+        element("code", bits), element("span", meaning));
+      layout.append(field);
+    }
+
+    const signals = element("div", "", "decoder-signals");
+    signals.append(element("span", "ALUOp " + (event.alu ? opcode.toString(2).padStart(3, "0") + " · " + name : "—")));
+    for (const [label, active] of [["RegWrite", event.write], ["MemRead", event.read],
+      ["MemWrite", event.store], ["Halt", event.halt]]) {
+      signals.append(element("span", label + " " + Number(active), active ? "signal-active" : ""));
+    }
+    signals.append(element("span", "PC · " + (event.halt ? "Hold" : "Advance")));
+    card.append(layout, signals);
+    panel.append(card);
+  }
+}
+
 function render() {
   const position = Math.floor(cursor / stages.length),
     phase = cursor % stages.length;
@@ -695,6 +745,7 @@ function render() {
   $("clock").textContent =
     "CLOCK " + String(eventFrame?.clock ?? 0).padStart(2, "0");
   stageCards(frame, eventFrame, phase);
+  renderDecoder(phase === 1 ? [] : eventFrame?.events ?? []);
   $("run").disabled = !lastCursor() || Boolean(timer);
   $("reset").disabled = !frame;
   $("pause").disabled = !timer;
@@ -708,36 +759,39 @@ function render() {
   }
 
   frame.cores.forEach((core, index) => {
-    const state = core.halted
-      ? "HALTED"
-      : core.next
-        ? "NEXT L" + core.next
-        : "END";
-    $("registers").append(
-      element(
-        "div",
-        "Core " +
-          index +
-          "  \u00b7  PC " +
-          hex(core.pc, 4) +
-          "  \u00b7  " +
-          state,
-        "core-label",
-      ),
-    );
+    const state = core.halted ? "Halted" : core.next ? "Next instruction: line " + core.next : "No instructions left";
+    const event = eventFrame.events.find(item => item.core === index);
+    const destination = event?.write ? (event.word >> 9) & 7 : null;
+    const sources = new Set();
+    if (event?.alu) {
+      sources.add((event.word >> 6) & 7);
+      sources.add((event.word >> 3) & 7);
+    } else if (event?.store) {
+      sources.add((event.word >> 9) & 7);
+    }
+
+    const bank = element("div", "", "register-bank");
+    const heading = element("div", "", "register-heading");
+    heading.append(element("h3", "Core " + index), element("span", "PC " + hex(core.pc, 4) + " · " + state, "core-label"));
+    bank.append(heading);
     const row = element("div", "", "reggrid");
     core.registers.forEach((value, reg) => {
-      row.append(
-        element(
-          "span",
-          "R" + reg + " " + hex(value),
-          previous && previous.cores[index].registers[reg] !== value
-            ? "changed"
-            : "",
-        ),
-      );
+      const read = phase === 3 && sources.has(reg);
+      const written = cursor > 0 && phase === 0 && destination === reg;
+      const prior = previous?.cores[index].registers[reg];
+      const cell = element("div", "", "register-cell");
+      if (read) cell.classList.add("register-read");
+      if (written) cell.classList.add("register-written");
+      const label = element("div", "", "register-name");
+      label.append(element("strong", "R" + reg));
+      if (read || written) label.append(element("span", read ? "Read" : "Written", "register-role"));
+      cell.append(label, element("strong", "0x" + hex(value), "register-value"),
+        element("small", value + " dec", "register-detail"));
+      if (written && prior !== value) cell.append(element("small", "Was 0x" + hex(prior), "register-detail"));
+      row.append(cell);
     });
-    $("registers").append(row);
+    bank.append(row);
+    $("registers").append(bank);
   });
 
   const accesses = new Map();

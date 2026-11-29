@@ -1223,3 +1223,29 @@ canvas {
     transition: none;
   }
 }
+
+.register-bank + .register-bank {margin-top: 12px}
+.register-heading {display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px}
+.register-heading h3 {margin: 0; font-size: 14px; color: var(--mint)}
+.register-bank:nth-child(2) h3 {color: #c0bcff}
+.reggrid {display: grid; grid-template-columns: repeat(auto-fit, minmax(67px, 1fr)); gap: 5px}
+.register-cell {min-width: 0; padding: 5px 6px; border: 1px solid var(--edge); border-radius: 6px; background: #19273a}
+.register-name {display: flex; align-items: baseline; justify-content: space-between; gap: 3px; font: 11px Consolas, monospace; color: var(--muted)}
+.register-role {font: 10px system-ui, sans-serif}
+.register-value {display: block; margin-top: 2px; font: 600 15px Consolas, monospace}
+.register-detail {display: block; margin: 2px 0 0; font: 11px Consolas, monospace; letter-spacing: 0; color: var(--muted)}
+.register-read {border-color: var(--gold)}
+.register-read .register-role {color: var(--gold)}
+.register-written {border-color: var(--mint); background: #1b3a3b}
+.register-written .register-role {color: var(--mint)}
+
+.decoder-panel {margin-top: 16px}
+#decoderDetails {display: flex; gap: 10px; flex-wrap: wrap}
+.decoder-card {flex: 1 1 360px; min-width: 0; padding: 12px; border: 1px solid var(--edge); border-radius: 9px; background: #0e1928}
+.decoder-card h3 {margin: 0; font: 600 13px Consolas, monospace; overflow-wrap: anywhere}
+.instruction-fields, .decoder-signals {display: flex; flex-wrap: wrap; gap: 5px}
+.instruction-field {flex: 1 0 auto; display: grid; gap: 4px; padding: 6px 8px; border-radius: 5px; background: #1b2c42; color: var(--muted); font-size: 12px}
+.instruction-field code {color: #eef8ff; font-size: 15px; letter-spacing: .06em}
+.decoder-signals {margin-top: 9px}
+.decoder-signals span {padding: 4px 6px; border: 1px solid var(--edge); border-radius: 5px; color: var(--muted); font: 12px Consolas, monospace}
+.decoder-signals .signal-active {color: var(--mint); border-color: #438273; background: #173836}

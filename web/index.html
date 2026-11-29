@@ -224,6 +224,11 @@
 
     </div>
 
+    <section class="panel decoder-panel">
+        <h2>Instruction decoder &amp; control</h2>
+        <div id="decoderDetails"></div>
+    </section>
+
     <!-- REGISTERS, MEMORY AND EXECUTION HISTORY -->
     <div class="inspect">
 
@@ -231,12 +236,12 @@
         <section class="panel">
 
             <h2>
-                Registers <small>8-bit · HEX</small>
+                Registers <small>8 bits each</small>
             </h2>
 
             <p class="field-help">
-                Each core has its own eight registers.
-                Green marks a value that changed.
+                Each core has its own R0–R7. Values show hex and decimal.
+                Look for Read during Execute and Written at Commit.
             </p>
 
             <div id="registers"></div>
