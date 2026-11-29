@@ -1261,3 +1261,4 @@ canvas {
 .guide-glossary dt {font-size:13px;font-weight:700}
 .guide-glossary dd {margin:3px 0 0;color:var(--muted);font-size:12px}
 #simulator,#benchmarkLab {scroll-margin-top:12px}
+.learning-guide .team-credits {padding-top:8px;border-top:1px solid var(--edge);font-size:13px;overflow-wrap:anywhere}.team-credits strong {margin-right:6px;color:var(--text)}
